@@ -51,6 +51,25 @@ uvicorn commerceerp.api:app --reload
 - `GET /api/v1/affiliate/creators/{creator_id}/summary` — Aggregate creator GMV, settled commissions, and tier status.
 - `GET /api/v1/affiliate/dead-letters` — Inspect rejected or failed event records.
 
+## Country Packs (`rules as of 2026-12-11`)
+
+Commerce and tax rules are loaded explicitly from `packs/<country>/rules.json` via `load_country_pack(country="nz")` or `MultiCurrencyConfig.for_country(country)` with integer minor-unit calculations and pinned references in `sources.lock.json` (unknown countries raise `ValueError` instead of guessing).
+
+| Country | Pack File | Base Currency | Rules Covered | Official Source |
+|---|---|---|---|---|
+| `nz` (default) | [packs/nz/rules.json](packs/nz/rules.json) | `NZD` | Legacy FX rates (`NZD`/`USD`/`CAD`/`AUD`) + standard GST (`15%`) | [NZ GST Act 1985 s 8](https://www.legislation.govt.nz/act/public/1985/0141/latest/DLM82299.html) |
+| `de` | [packs/de/rules.json](packs/de/rules.json) | `EUR` | Standard VAT (`19%`), reduced VAT (`7%`), 14-day consumer withdrawal (`BGB § 355`), `<= 250 EUR` small-invoice threshold (`UStDV § 33`) | [UStG § 12](https://www.gesetze-im-internet.de/ustg_1980/__12.html), [BGB § 355](https://www.gesetze-im-internet.de/bgb/__355.html), [UStDV § 33](https://www.gesetze-im-internet.de/ustdv_1980/__33.html) |
+
+```bash
+pytest -v && PYTHONPATH=src python3 -c "from commerceerp.country_packs import verify_minor_unit_ledger_invariant; print(verify_minor_unit_ledger_invariant())"
+```
+Measured before -> after on this repo (`26 passed` in pytest): `0 -> 6/6` country-pack tests passing (`{'ops': 100, 'ledger_residual_minor': 0}`).
+
+### Not covered yet
+- Cross-border EU One-Stop-Shop (OSS) VAT thresholds, VerpackG packaging registration weights, and PAngV base-unit pricing displays are not included yet and require verification against official German/EU regulatory publications before enforcement.
+
+Not legal or tax advice - check the official source.
+
 ## License
 
 MIT

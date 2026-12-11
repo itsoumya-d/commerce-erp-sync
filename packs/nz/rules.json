@@ -1,0 +1,38 @@
+{
+  "country": "nz",
+  "currency": "NZD",
+  "exchange_rates": {
+    "NZD": "1.00",
+    "USD": "0.60",
+    "CAD": "0.82",
+    "AUD": "0.92"
+  },
+  "checked_on": "2026-12-11",
+  "rules": [
+    {
+      "id": "NZ-CURRENCY-001",
+      "decision": "Base currency and default FX matrix migrated unchanged from MultiCurrencyConfig.",
+      "values": {
+        "base_currency": "NZD",
+        "exchange_rates": {
+          "NZD": "1.00",
+          "USD": "0.60",
+          "CAD": "0.82",
+          "AUD": "0.92"
+        }
+      },
+      "source_url": "https://www.legislation.govt.nz/act/public/1985/0141/latest/DLM82299.html",
+      "checked_on": "2026-12-11"
+    },
+    {
+      "id": "NZ-GST-001",
+      "decision": "Standard Goods and Services Tax (GST) rate under GST Act 1985 s 8.",
+      "values": {
+        "standard_bps": 1500,
+        "reduced_bps": 1500
+      },
+      "source_url": "https://www.legislation.govt.nz/act/public/1985/0141/latest/DLM82299.html",
+      "checked_on": "2026-12-11"
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "checked_on": "2026-12-11",
+  "sources": [
+    {
+      "country": "nz",
+      "rule_id": "NZ-GST-001",
+      "url": "https://www.legislation.govt.nz/act/public/1985/0141/latest/DLM82299.html",
+      "checked_on": "2026-12-11"
+    },
+    {
+      "country": "de",
+      "rule_id": "DE-VAT-001",
+      "url": "https://www.gesetze-im-internet.de/ustg_1980/__12.html",
+      "checked_on": "2026-12-11"
+    },
+    {
+      "country": "de",
+      "rule_id": "DE-WITHDRAWAL-001",
+      "url": "https://www.gesetze-im-internet.de/bgb/__355.html",
+      "checked_on": "2026-12-11"
+    },
+    {
+      "country": "de",
+      "rule_id": "DE-INVOICE-001",
+      "url": "https://www.gesetze-im-internet.de/ustdv_1980/__33.html",
+      "checked_on": "2026-12-11"
+    }
+  ]
+}

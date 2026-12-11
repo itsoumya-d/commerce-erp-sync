@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from decimal import ROUND_HALF_UP, Decimal
+from pathlib import Path
 from typing import Any
 
 from .models import Product
@@ -43,6 +44,19 @@ class MultiCurrencyConfig:
     market_fixed_overrides: dict[str, dict[str, Decimal]] = field(
         default_factory=dict
     )
+
+    @classmethod
+    def for_country(
+        cls, country: str = "nz", packs_dir: Path | None = None
+    ) -> MultiCurrencyConfig:
+        """Build MultiCurrencyConfig from packs/<country>/rules.json (default 'nz')."""
+        from .country_packs import load_country_pack
+
+        pack = load_country_pack(country, packs_dir=packs_dir)
+        return cls(
+            base_currency=pack.currency,
+            exchange_rates=dict(pack.exchange_rates),
+        )
 
     def get_price(self, sku: str, base_nzd_price: Decimal, currency: str) -> Decimal:
         curr = currency.upper().strip()
