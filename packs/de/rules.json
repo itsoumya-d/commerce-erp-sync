@@ -1,0 +1,38 @@
+{
+  "country": "de",
+  "currency": "EUR",
+  "exchange_rates": {
+    "EUR": "1.00"
+  },
+  "checked_on": "2026-12-11",
+  "rules": [
+    {
+      "id": "DE-VAT-001",
+      "decision": "German VAT standard (19%) and reduced (7%) rates in basis points under UStG s 12(1)-(2).",
+      "values": {
+        "standard_bps": 1900,
+        "reduced_bps": 700
+      },
+      "source_url": "https://www.gesetze-im-internet.de/ustg_1980/__12.html",
+      "checked_on": "2026-12-11"
+    },
+    {
+      "id": "DE-WITHDRAWAL-001",
+      "decision": "Statutory consumer withdrawal period in calendar days under BGB s 355(2).",
+      "values": {
+        "withdrawal_days": 14
+      },
+      "source_url": "https://www.gesetze-im-internet.de/bgb/__355.html",
+      "checked_on": "2026-12-11"
+    },
+    {
+      "id": "DE-INVOICE-001",
+      "decision": "Simplified small-amount invoice ceiling in EUR minor units (250.00 EUR) under UStDV s 33.",
+      "values": {
+        "small_invoice_max_minor": 25000
+      },
+      "source_url": "https://www.gesetze-im-internet.de/ustdv_1980/__33.html",
+      "checked_on": "2026-12-11"
+    }
+  ]
+}
