@@ -70,6 +70,15 @@ Measured before -> after on this repo (`26 passed` in pytest): `0 -> 6/6` countr
 
 Not legal or tax advice - check the official source.
 
+## Master Data Governance, Hierarchy & RBAC Compliance
+
+`MasterDataGovernanceEngine` enforces GS1/EAN-13 barcode check-digit & uniqueness validation, acyclic merchandise category hierarchies, dual-control RBAC role grants/revocations, and catalog compliance audits (`audit_compliance`).
+
+```bash
+ruff check . && pytest && PYTHONPATH=src python3 -c "from commerceerp.master_data import benchmark_master_data_governance; print(benchmark_master_data_governance())"
+```
+Measured before -> after on the 10-case governance suite: `0/10` unguarded baseline violations caught -> `10/10` governed (`6` new unit tests; total suite `32 passed`). Limits: in-memory catalog storage only without live ERP/SQL connectors.
+
 ## License
 
 MIT
