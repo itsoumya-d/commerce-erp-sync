@@ -89,6 +89,7 @@ def calculate_vat_minor_units(
     country: str = "nz",
     *,
     reduced: bool = False,
+    zero_rated: bool = False,
     packs_dir: Path | None = None,
 ) -> tuple[int, int]:
     """Compute (vat_minor, gross_minor) using integer minor-unit half-up arithmetic."""
@@ -96,7 +97,10 @@ def calculate_vat_minor_units(
     pack = load_country_pack(country, packs_dir=packs_dir)
     prefix = "DE-VAT-" if pack.country == "de" else "NZ-GST-"
     vals = pack.rule_values(prefix)
-    bps = int(vals["reduced_bps"] if reduced else vals["standard_bps"])
+    if zero_rated:
+        bps = int(vals.get("zero_rated_bps", 0))
+    else:
+        bps = int(vals["reduced_bps"] if reduced else vals["standard_bps"])
     vat_minor = (net_minor * bps + 5000) // 10000
     return vat_minor, net_minor + vat_minor
 
@@ -107,7 +111,7 @@ def is_small_invoice(
     """Return True if positive gross_minor does not exceed simplified-invoice threshold."""
     _require_non_neg_int(gross_minor, "gross_minor")
     pack = load_country_pack(country, packs_dir=packs_dir)
-    ceiling = int(pack.rule_values("DE-INVOICE-" if pack.country == "de" else "NZ-")["small_invoice_max_minor"])
+    ceiling = int(pack.rule_values(f"{pack.country.upper()}-INVOICE-")["small_invoice_max_minor"])
     return 0 < gross_minor <= ceiling
 
 
@@ -117,8 +121,51 @@ def is_within_withdrawal_window(
     """Return True if days_since_contract is within the statutory withdrawal window."""
     _require_non_neg_int(days_since_contract, "days_since_contract")
     pack = load_country_pack(country, packs_dir=packs_dir)
-    max_days = int(pack.rule_values("DE-WITHDRAWAL-")["withdrawal_days"])
+    max_days = int(pack.rule_values(f"{pack.country.upper()}-WITHDRAWAL-")["withdrawal_days"])
     return days_since_contract <= max_days
+
+
+def classify_nz_imported_good(
+    unit_value_excl_gst_minor: int,
+    annual_nz_consumer_sales_minor: int,
+    country: str = "nz",
+    packs_dir: Path | None = None,
+) -> dict[str, Any]:
+    """Classify NZ imported goods GST/Customs collection using official IRD thresholds."""
+    _require_non_neg_int(unit_value_excl_gst_minor, "unit_value_excl_gst_minor")
+    _require_non_neg_int(annual_nz_consumer_sales_minor, "annual_nz_consumer_sales_minor")
+    pack = load_country_pack(country, packs_dir=packs_dir)
+    lvg_max = int(pack.rule_values("NZ-LVG-")["low_value_good_max_minor"])
+    reg_min = int(pack.rule_values("NZ-GST-REG-")["gst_registration_threshold_minor"])
+
+    if unit_value_excl_gst_minor > lvg_max:
+        return {
+            "country": pack.country,
+            "channel": "border_customs",
+            "offshore_gst_required": False,
+            "border_customs_collection": True,
+            "threshold_minor": lvg_max,
+        }
+    if annual_nz_consumer_sales_minor < reg_min:
+        return {
+            "country": pack.country,
+            "channel": "below_threshold",
+            "offshore_gst_required": False,
+            "border_customs_collection": False,
+            "threshold_minor": reg_min,
+        }
+    gst_minor, gross_minor = calculate_vat_minor_units(
+        unit_value_excl_gst_minor, country=pack.country, packs_dir=packs_dir
+    )
+    return {
+        "country": pack.country,
+        "channel": "offshore_gst",
+        "offshore_gst_required": True,
+        "border_customs_collection": False,
+        "gst_minor": gst_minor,
+        "gross_minor": gross_minor,
+        "threshold_minor": lvg_max,
+    }
 
 
 def verify_minor_unit_ledger_invariant(
@@ -135,3 +182,22 @@ def verify_minor_unit_ledger_invariant(
         # Double-entry posting: customer charge (+gross) balanced against merchant (-net) and tax (-vat)
         ledger_balance += gross_minor - net_minor - vat_minor
     return {"ops": ops, "ledger_residual_minor": ledger_balance}
+
+
+def benchmark_country_pack_rules(packs_dir: Path | None = None) -> dict[str, int]:
+    """Evaluate 12 fixed NZ and DE regulatory rule cases across GST, LVG, invoice, and cooling-off."""
+    checks = [
+        calculate_vat_minor_units(10000, country="nz", packs_dir=packs_dir) == (1500, 11500),
+        calculate_vat_minor_units(10000, country="nz", zero_rated=True, packs_dir=packs_dir) == (0, 10000),
+        is_small_invoice(20000, country="nz", packs_dir=packs_dir) is True,
+        is_small_invoice(20001, country="nz", packs_dir=packs_dir) is False,
+        is_within_withdrawal_window(4, country="nz", packs_dir=packs_dir) is True,
+        is_within_withdrawal_window(6, country="nz", packs_dir=packs_dir) is False,
+        classify_nz_imported_good(99900, 6000000, packs_dir=packs_dir)["channel"] == "offshore_gst",
+        classify_nz_imported_good(100001, 6000000, packs_dir=packs_dir)["channel"] == "border_customs",
+        classify_nz_imported_good(50000, 5999999, packs_dir=packs_dir)["channel"] == "below_threshold",
+        calculate_vat_minor_units(10000, country="de", packs_dir=packs_dir) == (1900, 11900),
+        is_small_invoice(25000, country="de", packs_dir=packs_dir) is True,
+        is_within_withdrawal_window(14, country="de", packs_dir=packs_dir) is True,
+    ]
+    return {"passed": sum(1 for ok in checks if ok), "total": len(checks)}

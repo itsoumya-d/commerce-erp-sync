@@ -7,7 +7,7 @@
     "CAD": "0.82",
     "AUD": "0.92"
   },
-  "checked_on": "2026-12-11",
+  "checked_on": "2026-12-14",
   "rules": [
     {
       "id": "NZ-CURRENCY-001",
@@ -26,13 +26,53 @@
     },
     {
       "id": "NZ-GST-001",
-      "decision": "Standard Goods and Services Tax (GST) rate under GST Act 1985 s 8.",
+      "decision": "Standard GST rate (15%) and zero-rated supplies (0%, e.g. qualifying exports) under NZ GST Act 1985 and IRD guidance.",
       "values": {
         "standard_bps": 1500,
-        "reduced_bps": 1500
+        "reduced_bps": 1500,
+        "zero_rated_bps": 0
       },
-      "source_url": "https://www.legislation.govt.nz/act/public/1985/0141/latest/DLM82299.html",
-      "checked_on": "2026-12-11"
+      "source_url": "https://www.ird.govt.nz/gst/charging-gst",
+      "checked_on": "2026-12-14"
+    },
+    {
+      "id": "NZ-GST-REG-001",
+      "decision": "Annual taxable turnover threshold (NZ$60,000 in last 12 months or next 12 months) requiring GST registration.",
+      "values": {
+        "gst_registration_threshold_minor": 6000000
+      },
+      "source_url": "https://www.ird.govt.nz/gst/registering-for-gst",
+      "checked_on": "2026-12-14"
+    },
+    {
+      "id": "NZ-INVOICE-001",
+      "decision": "Taxable supply information tiers: NZ$200 or less simplified supply ceiling, over NZ$1,000 full buyer ID required, 28 days on request.",
+      "values": {
+        "small_invoice_max_minor": 20000,
+        "full_supply_info_min_minor": 100000,
+        "supply_info_request_days": 28
+      },
+      "source_url": "https://www.ird.govt.nz/gst/tax-invoices-for-gst/how-tax-invoices-for-gst-work",
+      "checked_on": "2026-12-14"
+    },
+    {
+      "id": "NZ-LVG-001",
+      "decision": "Low-value imported physical goods ceiling (NZ$1,000 or less excluding GST) for offshore supplier GST vs border Customs collection.",
+      "values": {
+        "low_value_good_max_minor": 100000
+      },
+      "source_url": "https://www.ird.govt.nz/gst/gst-for-overseas-businesses/gst-on-low-value-imported-goods",
+      "checked_on": "2026-12-14"
+    },
+    {
+      "id": "NZ-WITHDRAWAL-001",
+      "decision": "Fair Trading Act cooling-off period (5 working days) for uninvited direct sales over NZ$100 for personal/household use.",
+      "values": {
+        "withdrawal_days": 5,
+        "min_amount_minor": 10000
+      },
+      "source_url": "https://www.consumerprotection.govt.nz/general-help/ways-to-buy-and-pay/telemarketing-and-door-to-door-sales",
+      "checked_on": "2026-12-14"
     }
   ]
 }
