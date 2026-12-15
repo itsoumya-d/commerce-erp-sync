@@ -85,6 +85,11 @@ Measured before -> after on the 10-case governance suite: `0/10` unguarded basel
 Together with `itsoumya-d/cloud-workspace-preflight`, deployments must pass both infrastructure security packs (`audit_workspace`) and `commerce-erp-sync` REST catalog/order/reconciliation checks (`GET /health`, `POST /products/sync`, `POST /orders`, `POST /reconcile`).
 Run from `cloud-workspace-preflight`: `python3 integrations/commerce-erp-sync/run_example.py --commerce-url http://127.0.0.1:8000` (measured before -> after: `2 / 3 -> 3 / 3` rollout cases matched).
 
+
+## Human-Gated Commerce Approvals (`surface-karya`)
+Together with `itsoumya-d/surface-karya`, order automation workflows pair `commerce-erp-sync` REST catalog/order/reconciliation endpoints (`GET /health`, `POST /products/sync`, `POST /orders`, `POST /reconcile`) with `verify_output` human-approval UI cards.
+Run from `surface-karya`: `python3 integrations/commerce-erp-sync/run_example.py --commerce-url http://127.0.0.1:8000` (measured before -> after: `1 / 3 -> 3 / 3` cases matched).
+
 ## License
 
 MIT
