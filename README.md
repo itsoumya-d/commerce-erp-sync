@@ -9,7 +9,8 @@ A tested reference architecture for ecommerce-to-ERP synchronization and social 
 - **Tiered Commission Settlement**: Calculate net payouts with volume-based bonus tiers (Gold/Platinum) and platform fee reconciliation.
 - **Refund & Cancellation Rollbacks**: Transactional reversal handling that decrements creator balances and records audit settlements.
 - **Dead-Letter Dispatch**: Fault-tolerant message routing with exponential backoff for failed webhook deliveries.
-- **FastAPI Endpoints**: REST API covering product sync, order intake, affiliate sales ingestion, and creator performance summaries.
+- **EDI, 3PL & Support Triage Diagnostics**: Multi-signal root-cause engine (`edi_support_diagnostics`) classifying overdue 3PL/EDI acknowledgements, warehouse ATP stock-ledger drift, API 429 throttling, duplicate/divergent webhook deliveries, and GST/VAT minor-unit rounding mismatches with deterministic escalation queues and customer resolution notes.
+- **FastAPI Endpoints**: REST API covering product sync, order intake, affiliate sales ingestion, creator performance summaries, and `/api/v1/support/edi-triage`.
 
 *Independent study of commerce synchronization and social commerce creator attribution systems; not affiliated with any company.*
 

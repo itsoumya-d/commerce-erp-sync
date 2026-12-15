@@ -11,6 +11,14 @@ from .creator_attribution import (
     CreatorSaleEvent,
     CreatorSummary,
 )
+from .edi_support_diagnostics import (
+    EdiDocumentAck,
+    StockLedgerSnapshot,
+    SupportDiagnosticBatch,
+    SupportDiagnosticsError,
+    SyncDiagnosticEvent,
+    diagnose_integration_incidents,
+)
 from .pipeline import CommerceErpPipeline
 from .shopify_migration import (
     MultiCurrencyConfig,
@@ -34,6 +42,13 @@ class OrderIn(BaseModel):
 
 class ReconcileIn(BaseModel):
     erp: list[dict[str, Any]] = Field(default_factory=list)
+
+
+class SupportTriageIn(BaseModel):
+    tenant_id: str
+    edi_acks: list[dict[str, Any]] = Field(default_factory=list)
+    stock_snapshots: list[dict[str, Any]] = Field(default_factory=list)
+    sync_events: list[dict[str, Any]] = Field(default_factory=list)
 
 
 def _summary(summary) -> dict[str, Any]:
@@ -144,6 +159,29 @@ def create_app(
             "stock": product.stock,
             "base_price_nzd": str(product.price),
             "multi_currency_prices": prices,
+        }
+
+    @app.post("/api/v1/support/edi-triage")
+    def support_edi_triage(payload: SupportTriageIn) -> dict[str, Any]:
+        try:
+            batch = SupportDiagnosticBatch(
+                tenant_id=payload.tenant_id,
+                edi_acks=tuple(EdiDocumentAck(**row) for row in payload.edi_acks),
+                stock_snapshots=tuple(
+                    StockLedgerSnapshot(**row) for row in payload.stock_snapshots
+                ),
+                sync_events=tuple(
+                    SyncDiagnosticEvent(**row) for row in payload.sync_events
+                ),
+            )
+            report = diagnose_integration_incidents(batch)
+        except (SupportDiagnosticsError, TypeError) as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        return {
+            "tenant_id": report.tenant_id,
+            "total_checked": report.total_checked,
+            "by_severity": report.by_severity,
+            "findings": [f.__dict__ for f in report.findings],
         }
 
     return app
