@@ -1,6 +1,17 @@
 """Ecommerce-to-ERP synchronization reference implementation."""
 
 from .country_packs import CountryPack, calculate_vat_minor_units, load_country_pack
+from .edi_support_diagnostics import (
+    EdiDocumentAck,
+    StockLedgerSnapshot,
+    SupportDiagnosticBatch,
+    SupportDiagnosticsError,
+    SyncDiagnosticEvent,
+    TriageFinding,
+    TriageReport,
+    diagnose_integration_incidents,
+    run_support_diagnostics_benchmark,
+)
 from .master_data import (
     HierarchyNode,
     MasterDataGovernanceEngine,
@@ -22,6 +33,7 @@ from .shopify_migration import (
 __all__ = [
     "CommerceErpPipeline",
     "CountryPack",
+    "EdiDocumentAck",
     "HierarchyNode",
     "MasterDataGovernanceEngine",
     "MasterDataGovernanceError",
@@ -33,8 +45,16 @@ __all__ = [
     "ShopifyMigrationService",
     "ShopifyProduct",
     "ShopifyVariant",
+    "StockLedgerSnapshot",
+    "SupportDiagnosticBatch",
+    "SupportDiagnosticsError",
+    "SyncDiagnosticEvent",
+    "TriageFinding",
+    "TriageReport",
     "benchmark_master_data_governance",
     "calculate_vat_minor_units",
+    "diagnose_integration_incidents",
     "load_country_pack",
+    "run_support_diagnostics_benchmark",
     "valid_ean13",
 ]
