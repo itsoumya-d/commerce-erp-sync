@@ -80,6 +80,11 @@ ruff check . && pytest && PYTHONPATH=src python3 -c "from commerceerp.master_dat
 ```
 Measured before -> after on the 10-case governance suite: `0/10` unguarded baseline violations caught -> `10/10` governed (`6` new unit tests; total suite `32 passed`). Limits: in-memory catalog storage only without live ERP/SQL connectors.
 
+
+## Combined Cloud Preflight & ERP Ledger Gate (`cloud-workspace-preflight`)
+Together with `itsoumya-d/cloud-workspace-preflight`, deployments must pass both infrastructure security packs (`audit_workspace`) and `commerce-erp-sync` REST catalog/order/reconciliation checks (`GET /health`, `POST /products/sync`, `POST /orders`, `POST /reconcile`).
+Run from `cloud-workspace-preflight`: `python3 integrations/commerce-erp-sync/run_example.py --commerce-url http://127.0.0.1:8000` (measured before -> after: `2 / 3 -> 3 / 3` rollout cases matched).
+
 ## License
 
 MIT
