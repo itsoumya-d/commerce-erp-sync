@@ -6,7 +6,9 @@ from pathlib import Path
 import pytest
 
 from commerceerp.country_packs import (
+    benchmark_country_pack_rules,
     calculate_vat_minor_units,
+    classify_nz_imported_good,
     is_small_invoice,
     is_within_withdrawal_window,
     load_country_pack,
@@ -24,6 +26,60 @@ def test_nz_default_preserves_existing_currency_behavior() -> None:
     assert cfg.base_currency == "NZD"
     assert cfg.get_price("SKU-1", Decimal("39.95"), "CAD") == Decimal("32.76")
     assert calculate_vat_minor_units(10000, country="nz") == (1500, 11500)
+
+
+def test_nz_worked_examples_official_sources() -> None:
+    """Sources:
+    - GST 15% ($100 + GST = $115) & zero-rated 0%: https://www.ird.govt.nz/gst/charging-gst
+    - Zero-rated supplies: https://www.ird.govt.nz/gst/charging-gst/zero-rated-supplies
+    - Taxable supply info <= NZ$200: https://www.ird.govt.nz/gst/tax-invoices-for-gst/how-tax-invoices-for-gst-work
+    - Fair Trading Act uninvited direct sale 5 working days: https://www.consumerprotection.govt.nz/general-help/ways-to-buy-and-pay/telemarketing-and-door-to-door-sales
+    """
+    assert calculate_vat_minor_units(10000, country="nz") == (1500, 11500)
+    assert calculate_vat_minor_units(10000, country="nz", zero_rated=True) == (0, 10000)
+
+    # IRD taxable supply information simplified ceiling: NZ$200.00 (20000 cents)
+    assert is_small_invoice(20000, country="nz") is True
+    assert is_small_invoice(20001, country="nz") is False
+
+    # Consumer Protection worked example: cancelled on day 4 within 5 working days
+    assert is_within_withdrawal_window(4, country="nz") is True
+    assert is_within_withdrawal_window(5, country="nz") is True
+    assert is_within_withdrawal_window(6, country="nz") is False
+
+
+def test_nz_low_value_imported_goods_classification() -> None:
+    """Sources:
+    - Low-value imported goods <= NZ$1,000: https://www.ird.govt.nz/gst/gst-for-overseas-businesses/gst-on-low-value-imported-goods
+    - GST registration threshold NZ$60,000: https://www.ird.govt.nz/gst/registering-for-gst
+    """
+    lvg = classify_nz_imported_good(99900, 6000000)
+    assert lvg["channel"] == "offshore_gst"
+    assert lvg["offshore_gst_required"] is True
+    assert lvg["gst_minor"] == 14985
+
+    boundary = classify_nz_imported_good(100000, 6000000)
+    assert boundary["channel"] == "offshore_gst"
+    assert boundary["gst_minor"] == 15000
+
+    high_value = classify_nz_imported_good(100001, 6000000)
+    assert high_value["channel"] == "border_customs"
+    assert high_value["border_customs_collection"] is True
+
+    below_reg = classify_nz_imported_good(50000, 5999999)
+    assert below_reg["channel"] == "below_threshold"
+    assert below_reg["offshore_gst_required"] is False
+
+    with pytest.raises(ValueError, match="unsupported country"):
+        classify_nz_imported_good(1000, 6000000, country="uk")
+    with pytest.raises(ValueError, match="non-negative integer"):
+        classify_nz_imported_good(-1, 6000000)
+
+
+def test_benchmark_country_pack_rules_all_pass() -> None:
+    res = benchmark_country_pack_rules()
+    assert res == {"passed": 12, "total": 12}
+    assert verify_minor_unit_ledger_invariant(seed=42, ops=100, country="nz")["ledger_residual_minor"] == 0
 
 
 def test_de_official_worked_examples() -> None:

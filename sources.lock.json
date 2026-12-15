@@ -1,11 +1,47 @@
 {
-  "checked_on": "2026-12-11",
+  "checked_on": "2026-12-14",
   "sources": [
     {
       "country": "nz",
-      "rule_id": "NZ-GST-001",
+      "rule_id": "NZ-CURRENCY-001",
       "url": "https://www.legislation.govt.nz/act/public/1985/0141/latest/DLM82299.html",
       "checked_on": "2026-12-11"
+    },
+    {
+      "country": "nz",
+      "rule_id": "NZ-GST-001",
+      "url": "https://www.ird.govt.nz/gst/charging-gst",
+      "checked_on": "2026-12-14"
+    },
+    {
+      "country": "nz",
+      "rule_id": "NZ-GST-001-ZERO",
+      "url": "https://www.ird.govt.nz/gst/charging-gst/zero-rated-supplies",
+      "checked_on": "2026-12-14"
+    },
+    {
+      "country": "nz",
+      "rule_id": "NZ-GST-REG-001",
+      "url": "https://www.ird.govt.nz/gst/registering-for-gst",
+      "checked_on": "2026-12-14"
+    },
+    {
+      "country": "nz",
+      "rule_id": "NZ-INVOICE-001",
+      "url": "https://www.ird.govt.nz/gst/tax-invoices-for-gst/how-tax-invoices-for-gst-work",
+      "checked_on": "2026-12-14"
+    },
+    {
+      "country": "nz",
+      "rule_id": "NZ-LVG-001",
+      "url": "https://www.ird.govt.nz/gst/gst-for-overseas-businesses/gst-on-low-value-imported-goods",
+      "checked_on": "2026-12-14"
+    },
+    {
+      "country": "nz",
+      "rule_id": "NZ-WITHDRAWAL-001",
+      "url": "https://www.consumerprotection.govt.nz/general-help/ways-to-buy-and-pay/telemarketing-and-door-to-door-sales",
+      "checked_on": "2026-12-14"
     },
     {
       "country": "de",
