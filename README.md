@@ -94,3 +94,7 @@ Run from `surface-karya`: `python3 integrations/commerce-erp-sync/run_example.py
 ## License
 
 MIT
+
+## Semantic Attribution Gating (`entity-embed-eval`)
+Together with [`itsoumya-d/entity-embed-eval`](https://github.com/itsoumya-d/entity-embed-eval), creator campaign entities are scored with `RepresentationEngine` before qualified sales settle over `POST /api/v1/affiliate/sales` (`6/10` un-gated -> `10/10` semantic-gated).
+Run from `entity-embed-eval`: `python3 integrations/commerce-erp-sync/example.py`.
