@@ -19,6 +19,15 @@ from .edi_support_diagnostics import (
     SyncDiagnosticEvent,
     diagnose_integration_incidents,
 )
+from .enterprise_architecture_planner import (
+    AgentWorkflowSpec,
+    ArchitecturePlanError,
+    CloudNetworkControl,
+    DataCloudTableSpec,
+    EnterpriseDiscoveryBatch,
+    IntegrationEndpoint,
+    evaluate_enterprise_architecture,
+)
 from .pipeline import CommerceErpPipeline
 from .shopify_migration import (
     MultiCurrencyConfig,
@@ -49,6 +58,14 @@ class SupportTriageIn(BaseModel):
     edi_acks: list[dict[str, Any]] = Field(default_factory=list)
     stock_snapshots: list[dict[str, Any]] = Field(default_factory=list)
     sync_events: list[dict[str, Any]] = Field(default_factory=list)
+
+
+class ArchitectureDiscoveryIn(BaseModel):
+    tenant_id: str
+    integrations: list[dict[str, Any]] = Field(default_factory=list)
+    network_controls: list[dict[str, Any]] = Field(default_factory=list)
+    agent_workflows: list[dict[str, Any]] = Field(default_factory=list)
+    data_tables: list[dict[str, Any]] = Field(default_factory=list)
 
 
 def _summary(summary) -> dict[str, Any]:
@@ -182,6 +199,55 @@ def create_app(
             "total_checked": report.total_checked,
             "by_severity": report.by_severity,
             "findings": [f.__dict__ for f in report.findings],
+        }
+
+    @app.post("/api/v1/architecture/discover")
+    def architecture_discover(payload: ArchitectureDiscoveryIn) -> dict[str, Any]:
+        try:
+            batch = EnterpriseDiscoveryBatch(
+                tenant_id=payload.tenant_id,
+                integrations=tuple(IntegrationEndpoint(**r) for r in payload.integrations),
+                network_controls=tuple(
+                    CloudNetworkControl(
+                        **{
+                            **r,
+                            "public_cidr_blocks": tuple(r.get("public_cidr_blocks", ())),
+                        }
+                    )
+                    for r in payload.network_controls
+                ),
+                agent_workflows=tuple(
+                    AgentWorkflowSpec(
+                        **{
+                            **r,
+                            "mutating_tools": tuple(r.get("mutating_tools", ())),
+                            "human_approval_nodes": tuple(r.get("human_approval_nodes", ())),
+                        }
+                    )
+                    for r in payload.agent_workflows
+                ),
+                data_tables=tuple(
+                    DataCloudTableSpec(
+                        **{
+                            **r,
+                            "partitioned_by": tuple(r.get("partitioned_by", ())),
+                        }
+                    )
+                    for r in payload.data_tables
+                ),
+            )
+            report = evaluate_enterprise_architecture(batch)
+        except (ArchitecturePlanError, TypeError) as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        return {
+            "tenant_id": report.tenant_id,
+            "overall_readiness_score": report.overall_readiness_score,
+            "readiness_tier": report.readiness_tier,
+            "by_severity": report.by_severity,
+            "total_checked": report.total_checked,
+            "estimated_annual_hours_saved": report.estimated_annual_hours_saved,
+            "findings": [f.__dict__ for f in report.findings],
+            "to_be_recommendations": list(report.to_be_recommendations),
         }
 
     return app
