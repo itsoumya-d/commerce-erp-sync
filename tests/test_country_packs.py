@@ -9,6 +9,7 @@ from commerceerp.country_packs import (
     benchmark_country_pack_rules,
     calculate_vat_minor_units,
     classify_nz_imported_good,
+    classify_sg_low_value_good,
     is_small_invoice,
     is_within_withdrawal_window,
     load_country_pack,
@@ -78,7 +79,7 @@ def test_nz_low_value_imported_goods_classification() -> None:
 
 def test_benchmark_country_pack_rules_all_pass() -> None:
     res = benchmark_country_pack_rules()
-    assert res == {"passed": 12, "total": 12}
+    assert res == {"passed": 16, "total": 16}
     assert verify_minor_unit_ledger_invariant(seed=42, ops=100, country="nz")["ledger_residual_minor"] == 0
 
 
@@ -136,3 +137,57 @@ def test_invariant_minor_unit_zero_sum_and_idempotent_lookup() -> None:
     assert res["ops"] == 100
     assert res["ledger_residual_minor"] == 0
     assert load_country_pack("de") == load_country_pack("de")
+
+
+def test_sg_iras_worked_invoice_and_gst_examples() -> None:
+    """Sources:
+    - SG prevailing GST rate (9%): https://www.iras.gov.sg/taxes/goods-services-tax-(gst)/basics-of-gst/current-gst-rates
+    - IRAS worked tax invoice example (3 pens @ $1.28 excl GST = $3.84 -> subtotal GST $0.35 / total $4.19; item GST $0.12) & simplified tax invoice <= S$1,000:
+      https://www.iras.gov.sg/taxes/goods-services-tax-(gst)/basics-of-gst/invoicing-price-display-and-record-keeping/invoicing-customers
+    - SG currency (SGD): https://www.mas.gov.sg/currency/singapore-currency
+    """
+    pack = load_country_pack("sg")
+    assert pack.country == "sg"
+    assert pack.currency == "SGD"
+    assert MultiCurrencyConfig.for_country("sg").base_currency == "SGD"
+
+    # Official IRAS pen worked example in SGD cents
+    assert calculate_vat_minor_units(384, country="sg") == (35, 419)
+    assert calculate_vat_minor_units(128, country="sg") == (12, 140)
+    assert calculate_vat_minor_units(10000, country="sg", zero_rated=True) == (0, 10000)
+
+    # IRAS simplified tax invoice ceiling: <= S$1,000 (100000 cents)
+    assert is_small_invoice(100000, country="sg") is True
+    assert is_small_invoice(100001, country="sg") is False
+
+
+def test_sg_low_value_imported_goods_classification() -> None:
+    """Source: https://www.iras.gov.sg/taxes/goods-services-tax-(gst)/consumers/gst-on-imported-low-value-goods"""
+    at_limit = classify_sg_low_value_good(40000, import_mode="air", gst_registered_supplier=True)
+    assert at_limit["channel"] == "point_of_purchase_gst"
+    assert at_limit["gst_minor"] == 3600
+    assert at_limit["gross_minor"] == 43600
+
+    above_limit = classify_sg_low_value_good(40001, import_mode="post", gst_registered_supplier=True)
+    assert above_limit["channel"] == "border_customs"
+    assert above_limit["border_customs_collection"] is True
+
+    sea_import = classify_sg_low_value_good(15000, import_mode="sea", gst_registered_supplier=True)
+    assert sea_import["channel"] == "border_customs"
+
+    non_gst = classify_sg_low_value_good(15000, import_mode="air", gst_registered_supplier=False)
+    assert non_gst["channel"] == "border_customs"
+
+    with pytest.raises(ValueError, match="import_mode"):
+        classify_sg_low_value_good(10000, import_mode="rail", gst_registered_supplier=True)
+
+
+def test_sg_unverified_withdrawal_rule_and_zero_sum_invariant() -> None:
+    """Sources:
+    - Compulsory GST registration S$1,000,000: https://www.iras.gov.sg/taxes/goods-services-tax-(gst)/gst-registration-deregistration/do-i-need-to-register-for-gst
+    """
+    pack = load_country_pack("sg")
+    assert pack.rule_values("SG-GST-REG-")["gst_registration_threshold_minor"] == 100000000
+    with pytest.raises(ValueError, match="SG-WITHDRAWAL-"):
+        is_within_withdrawal_window(3, country="sg")
+    assert verify_minor_unit_ledger_invariant(seed=42, ops=100, country="sg")["ledger_residual_minor"] == 0

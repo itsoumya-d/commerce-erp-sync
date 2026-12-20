@@ -10,7 +10,13 @@ from pathlib import Path
 from typing import Any
 
 DEFAULT_PACKS_DIR = Path(__file__).resolve().parents[2] / "packs"
-SUPPORTED_COUNTRIES = frozenset({"nz", "de"})
+SUPPORTED_COUNTRIES = frozenset({"nz", "de", "sg"})
+TAX_RULE_PREFIX: dict[str, str] = {
+    "nz": "NZ-GST-",
+    "de": "DE-VAT-",
+    "sg": "SG-GST-",
+}
+SG_IMPORT_MODES = frozenset({"air", "post", "sea", "land"})
 
 
 @dataclass(frozen=True)
@@ -95,7 +101,7 @@ def calculate_vat_minor_units(
     """Compute (vat_minor, gross_minor) using integer minor-unit half-up arithmetic."""
     _require_non_neg_int(net_minor, "net_minor")
     pack = load_country_pack(country, packs_dir=packs_dir)
-    prefix = "DE-VAT-" if pack.country == "de" else "NZ-GST-"
+    prefix = TAX_RULE_PREFIX[pack.country]
     vals = pack.rule_values(prefix)
     if zero_rated:
         bps = int(vals.get("zero_rated_bps", 0))
@@ -168,6 +174,46 @@ def classify_nz_imported_good(
     }
 
 
+def classify_sg_low_value_good(
+    unit_value_excl_gst_minor: int,
+    import_mode: str = "air",
+    gst_registered_supplier: bool = True,
+    country: str = "sg",
+    packs_dir: Path | None = None,
+) -> dict[str, Any]:
+    """Classify Singapore imported goods GST collection under IRAS Low-Value Goods guidance."""
+    _require_non_neg_int(unit_value_excl_gst_minor, "unit_value_excl_gst_minor")
+    mode = import_mode.strip().lower()
+    if mode not in SG_IMPORT_MODES:
+        raise ValueError(
+            f"unsupported import_mode: {import_mode!r}; choose from {sorted(SG_IMPORT_MODES)}"
+        )
+    pack = load_country_pack(country, packs_dir=packs_dir)
+    lvg_max = int(pack.rule_values("SG-LVG-")["low_value_good_max_minor"])
+    if mode not in {"air", "post"} or unit_value_excl_gst_minor > lvg_max or not gst_registered_supplier:
+        return {
+            "country": pack.country,
+            "import_mode": mode,
+            "channel": "border_customs",
+            "point_of_purchase_gst": False,
+            "border_customs_collection": True,
+            "threshold_minor": lvg_max,
+        }
+    gst_minor, gross_minor = calculate_vat_minor_units(
+        unit_value_excl_gst_minor, country=pack.country, packs_dir=packs_dir
+    )
+    return {
+        "country": pack.country,
+        "import_mode": mode,
+        "channel": "point_of_purchase_gst",
+        "point_of_purchase_gst": True,
+        "border_customs_collection": False,
+        "gst_minor": gst_minor,
+        "gross_minor": gross_minor,
+        "threshold_minor": lvg_max,
+    }
+
+
 def verify_minor_unit_ledger_invariant(
     *, seed: int = 42, ops: int = 100, country: str = "de", packs_dir: Path | None = None
 ) -> dict[str, int]:
@@ -185,7 +231,7 @@ def verify_minor_unit_ledger_invariant(
 
 
 def benchmark_country_pack_rules(packs_dir: Path | None = None) -> dict[str, int]:
-    """Evaluate 12 fixed NZ and DE regulatory rule cases across GST, LVG, invoice, and cooling-off."""
+    """Evaluate 16 fixed NZ, DE, and SG regulatory rule cases across GST, LVG, invoice, and cooling-off."""
     checks = [
         calculate_vat_minor_units(10000, country="nz", packs_dir=packs_dir) == (1500, 11500),
         calculate_vat_minor_units(10000, country="nz", zero_rated=True, packs_dir=packs_dir) == (0, 10000),
@@ -199,5 +245,9 @@ def benchmark_country_pack_rules(packs_dir: Path | None = None) -> dict[str, int
         calculate_vat_minor_units(10000, country="de", packs_dir=packs_dir) == (1900, 11900),
         is_small_invoice(25000, country="de", packs_dir=packs_dir) is True,
         is_within_withdrawal_window(14, country="de", packs_dir=packs_dir) is True,
+        calculate_vat_minor_units(384, country="sg", packs_dir=packs_dir) == (35, 419),
+        is_small_invoice(100000, country="sg", packs_dir=packs_dir) is True,
+        classify_sg_low_value_good(40000, import_mode="air", gst_registered_supplier=True, packs_dir=packs_dir)["channel"] == "point_of_purchase_gst",
+        classify_sg_low_value_good(40001, import_mode="air", gst_registered_supplier=True, packs_dir=packs_dir)["channel"] == "border_customs",
     ]
     return {"passed": sum(1 for ok in checks if ok), "total": len(checks)}
