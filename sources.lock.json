@@ -1,5 +1,5 @@
 {
-  "checked_on": "2026-12-14",
+  "checked_on": "2026-12-20",
   "sources": [
     {
       "country": "nz",
@@ -60,6 +60,36 @@
       "rule_id": "DE-INVOICE-001",
       "url": "https://www.gesetze-im-internet.de/ustdv_1980/__33.html",
       "checked_on": "2026-12-11"
+    },
+    {
+      "country": "sg",
+      "rule_id": "SG-CURRENCY-001",
+      "url": "https://www.mas.gov.sg/currency/singapore-currency",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "country": "sg",
+      "rule_id": "SG-GST-001",
+      "url": "https://www.iras.gov.sg/taxes/goods-services-tax-(gst)/basics-of-gst/current-gst-rates",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "country": "sg",
+      "rule_id": "SG-GST-REG-001",
+      "url": "https://www.iras.gov.sg/taxes/goods-services-tax-(gst)/gst-registration-deregistration/do-i-need-to-register-for-gst",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "country": "sg",
+      "rule_id": "SG-INVOICE-001",
+      "url": "https://www.iras.gov.sg/taxes/goods-services-tax-(gst)/basics-of-gst/invoicing-price-display-and-record-keeping/invoicing-customers",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "country": "sg",
+      "rule_id": "SG-LVG-001",
+      "url": "https://www.iras.gov.sg/taxes/goods-services-tax-(gst)/consumers/gst-on-imported-low-value-goods",
+      "checked_on": "2026-12-20"
     }
   ]
 }

@@ -1,0 +1,59 @@
+{
+  "country": "sg",
+  "currency": "SGD",
+  "exchange_rates": {
+    "SGD": "1.00"
+  },
+  "checked_on": "2026-12-20",
+  "rules": [
+    {
+      "id": "SG-CURRENCY-001",
+      "decision": "Singapore dollar (SGD) base currency regulated by the Monetary Authority of Singapore.",
+      "values": {
+        "base_currency": "SGD"
+      },
+      "source_url": "https://www.mas.gov.sg/currency/singapore-currency",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "SG-GST-001",
+      "decision": "Prevailing Singapore GST rate (9%) on standard-rated supplies and zero-rated (0%) supplies under IRAS guidance.",
+      "values": {
+        "standard_bps": 900,
+        "reduced_bps": 900,
+        "zero_rated_bps": 0
+      },
+      "source_url": "https://www.iras.gov.sg/taxes/goods-services-tax-(gst)/basics-of-gst/current-gst-rates",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "SG-GST-REG-001",
+      "decision": "Compulsory GST registration threshold when retrospective or prospective annual taxable turnover exceeds S$1,000,000.",
+      "values": {
+        "gst_registration_threshold_minor": 100000000
+      },
+      "source_url": "https://www.iras.gov.sg/taxes/goods-services-tax-(gst)/gst-registration-deregistration/do-i-need-to-register-for-gst",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "SG-INVOICE-001",
+      "decision": "Simplified tax invoice ceiling of S$1,000 (including GST), 30-day issuance deadline, and 5-year invoice record retention.",
+      "values": {
+        "small_invoice_max_minor": 100000,
+        "issue_window_days": 30,
+        "retention_years": 5
+      },
+      "source_url": "https://www.iras.gov.sg/taxes/goods-services-tax-(gst)/basics-of-gst/invoicing-price-display-and-record-keeping/invoicing-customers",
+      "checked_on": "2026-12-20"
+    },
+    {
+      "id": "SG-LVG-001",
+      "decision": "Imported Low-Value Goods point-of-purchase GST threshold (S$400 or below excluding GST via air or post from GST-registered suppliers).",
+      "values": {
+        "low_value_good_max_minor": 40000
+      },
+      "source_url": "https://www.iras.gov.sg/taxes/goods-services-tax-(gst)/consumers/gst-on-imported-low-value-goods",
+      "checked_on": "2026-12-20"
+    }
+  ]
+}

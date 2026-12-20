@@ -52,7 +52,7 @@ uvicorn commerceerp.api:app --reload
 - `GET /api/v1/affiliate/creators/{creator_id}/summary` — Aggregate creator GMV, settled commissions, and tier status.
 - `GET /api/v1/affiliate/dead-letters` — Inspect rejected or failed event records.
 
-## Country Packs (`rules as of 2026-12-14`)
+## Country Packs (`rules as of 2026-12-20`)
 
 Commerce and tax rules are loaded explicitly from `packs/<country>/rules.json` via `load_country_pack(country="nz")` or `MultiCurrencyConfig.for_country(country)` with integer minor-unit calculations and pinned references in `sources.lock.json` (unknown countries raise `ValueError` instead of guessing).
 
@@ -60,15 +60,17 @@ Commerce and tax rules are loaded explicitly from `packs/<country>/rules.json` v
 |---|---|---|---|---|
 | `nz` (default) | [packs/nz/rules.json](packs/nz/rules.json) | `NZD` | FX matrix, standard GST (`15%`) & zero-rated (`0%`), `NZ$60,000` registration threshold, `<= NZ$200` simplified taxable supply ceiling, `<= NZ$1,000` low-value imported goods threshold, `5`-working-day uninvited direct sales cooling-off | [IRD Charging GST](https://www.ird.govt.nz/gst/charging-gst), [IRD Low-Value Goods](https://www.ird.govt.nz/gst/gst-for-overseas-businesses/gst-on-low-value-imported-goods), [IRD Taxable Supply Info](https://www.ird.govt.nz/gst/tax-invoices-for-gst/how-tax-invoices-for-gst-work), [Consumer Protection NZ](https://www.consumerprotection.govt.nz/general-help/ways-to-buy-and-pay/telemarketing-and-door-to-door-sales) |
 | `de` | [packs/de/rules.json](packs/de/rules.json) | `EUR` | Standard VAT (`19%`), reduced VAT (`7%`), 14-day consumer withdrawal (`BGB § 355`), `<= 250 EUR` small-invoice threshold (`UStDV § 33`) | [UStG § 12](https://www.gesetze-im-internet.de/ustg_1980/__12.html), [BGB § 355](https://www.gesetze-im-internet.de/bgb/__355.html), [UStDV § 33](https://www.gesetze-im-internet.de/ustdv_1980/__33.html) |
+| `sg` | [packs/sg/rules.json](packs/sg/rules.json) | `SGD` | Prevailing GST (`9%`) & zero-rated (`0%`), `S$1,000,000` compulsory registration threshold, `<= S$1,000` simplified tax invoice ceiling (`30`-day issuance / `5`-year retention), `<= S$400` imported Low-Value Goods (air/post from GST-registered supplier) | [MAS Singapore Currency](https://www.mas.gov.sg/currency/singapore-currency), [IRAS Current GST Rates](https://www.iras.gov.sg/taxes/goods-services-tax-(gst)/basics-of-gst/current-gst-rates), [IRAS Invoicing Customers](https://www.iras.gov.sg/taxes/goods-services-tax-(gst)/basics-of-gst/invoicing-price-display-and-record-keeping/invoicing-customers), [IRAS Low-Value Goods](https://www.iras.gov.sg/taxes/goods-services-tax-(gst)/consumers/gst-on-imported-low-value-goods), [IRAS GST Registration](https://www.iras.gov.sg/taxes/goods-services-tax-(gst)/gst-registration-deregistration/do-i-need-to-register-for-gst) |
 
 ```bash
 ruff check . && pytest && PYTHONPATH=src python3 -c "from commerceerp.country_packs import benchmark_country_pack_rules; print(benchmark_country_pack_rules())"
 ```
-Measured before -> after on the 12-case country-pack benchmark: `2/12` -> `12/12` (`3` new NZ worked test suites; NZ minor-unit ledger residual `0`).
+Measured before -> after on the 16-case country-pack benchmark: `12/16` -> `16/16` (`3` new SG worked test functions verifying IRAS `$1.28 x 3` invoice rounding to the cent; SG minor-unit ledger residual `0`).
 
 ### Not covered yet
 - NZ Customs HS-code-specific tariff/duty rate schedules, Customs Import Entry Transaction Fee (IETF) calculations above NZD 1,000, and NZ Peppol BIS Billing 3.0 eInvoicing XML schema validation are omitted until verified directly per tariff schedule.
 - Cross-border EU One-Stop-Shop (OSS) VAT thresholds, VerpackG packaging registration weights, and PAngV base-unit pricing displays are not included yet and require verification against official German/EU regulatory publications before enforcement.
+- Singapore Consumer Protection (Fair Trading) (Cancellation of Contracts) Regulations cooling-off periods, IRAS Overseas Vendor Registration (OVR) global-turnover + S$100,000 LVG dual thresholds, InvoiceNow phased mandate dates, and Beverage Container Return Scheme (BCRS) deposit exclusions are not yet included because those statutory texts were not directly ingested in this pack.
 
 Not legal or tax advice - check the official source.
 
