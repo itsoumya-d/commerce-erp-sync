@@ -10,11 +10,12 @@ from pathlib import Path
 from typing import Any
 
 DEFAULT_PACKS_DIR = Path(__file__).resolve().parents[2] / "packs"
-SUPPORTED_COUNTRIES = frozenset({"nz", "de", "sg"})
+SUPPORTED_COUNTRIES = frozenset({"nz", "de", "sg", "gb"})
 TAX_RULE_PREFIX: dict[str, str] = {
     "nz": "NZ-GST-",
     "de": "DE-VAT-",
     "sg": "SG-GST-",
+    "gb": "GB-VAT-",
 }
 SG_IMPORT_MODES = frozenset({"air", "post", "sea", "land"})
 
@@ -214,6 +215,39 @@ def classify_sg_low_value_good(
     }
 
 
+def classify_gb_imported_good(
+    consignment_value_excl_vat_minor: int,
+    *,
+    excise_good: bool = False,
+    country: str = "gb",
+    packs_dir: Path | None = None,
+) -> dict[str, Any]:
+    """Classify UK imported goods VAT collection using GOV.UK £135 consignment rule."""
+    _require_non_neg_int(consignment_value_excl_vat_minor, "consignment_value_excl_vat_minor")
+    pack = load_country_pack(country, packs_dir=packs_dir)
+    lvg_max = int(pack.rule_values("GB-LVG-")["low_value_good_max_minor"])
+    if excise_good or consignment_value_excl_vat_minor > lvg_max:
+        return {
+            "country": pack.country,
+            "channel": "border_customs",
+            "point_of_sale_vat": False,
+            "border_customs_collection": True,
+            "threshold_minor": lvg_max,
+        }
+    vat_minor, gross_minor = calculate_vat_minor_units(
+        consignment_value_excl_vat_minor, country=pack.country, packs_dir=packs_dir
+    )
+    return {
+        "country": pack.country,
+        "channel": "point_of_sale_vat",
+        "point_of_sale_vat": True,
+        "border_customs_collection": False,
+        "vat_minor": vat_minor,
+        "gross_minor": gross_minor,
+        "threshold_minor": lvg_max,
+    }
+
+
 def verify_minor_unit_ledger_invariant(
     *, seed: int = 42, ops: int = 100, country: str = "de", packs_dir: Path | None = None
 ) -> dict[str, int]:
@@ -231,7 +265,7 @@ def verify_minor_unit_ledger_invariant(
 
 
 def benchmark_country_pack_rules(packs_dir: Path | None = None) -> dict[str, int]:
-    """Evaluate 16 fixed NZ, DE, and SG regulatory rule cases across GST, LVG, invoice, and cooling-off."""
+    """Evaluate 22 fixed NZ, DE, SG, and GB regulatory rule cases."""
     checks = [
         calculate_vat_minor_units(10000, country="nz", packs_dir=packs_dir) == (1500, 11500),
         calculate_vat_minor_units(10000, country="nz", zero_rated=True, packs_dir=packs_dir) == (0, 10000),
@@ -249,5 +283,11 @@ def benchmark_country_pack_rules(packs_dir: Path | None = None) -> dict[str, int
         is_small_invoice(100000, country="sg", packs_dir=packs_dir) is True,
         classify_sg_low_value_good(40000, import_mode="air", gst_registered_supplier=True, packs_dir=packs_dir)["channel"] == "point_of_purchase_gst",
         classify_sg_low_value_good(40001, import_mode="air", gst_registered_supplier=True, packs_dir=packs_dir)["channel"] == "border_customs",
+        calculate_vat_minor_units(10000, country="gb", packs_dir=packs_dir) == (2000, 12000),
+        calculate_vat_minor_units(10000, country="gb", reduced=True, packs_dir=packs_dir) == (500, 10500),
+        is_small_invoice(25000, country="gb", packs_dir=packs_dir) is True,
+        is_within_withdrawal_window(14, country="gb", packs_dir=packs_dir) is True,
+        classify_gb_imported_good(13500, packs_dir=packs_dir)["channel"] == "point_of_sale_vat",
+        classify_gb_imported_good(13501, packs_dir=packs_dir)["channel"] == "border_customs",
     ]
     return {"passed": sum(1 for ok in checks if ok), "total": len(checks)}
