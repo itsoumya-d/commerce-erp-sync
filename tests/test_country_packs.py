@@ -8,6 +8,7 @@ import pytest
 from commerceerp.country_packs import (
     benchmark_country_pack_rules,
     calculate_vat_minor_units,
+    classify_gb_imported_good,
     classify_nz_imported_good,
     classify_sg_low_value_good,
     is_small_invoice,
@@ -79,7 +80,7 @@ def test_nz_low_value_imported_goods_classification() -> None:
 
 def test_benchmark_country_pack_rules_all_pass() -> None:
     res = benchmark_country_pack_rules()
-    assert res == {"passed": 16, "total": 16}
+    assert res == {"passed": 22, "total": 22}
     assert verify_minor_unit_ledger_invariant(seed=42, ops=100, country="nz")["ledger_residual_minor"] == 0
 
 
@@ -191,3 +192,49 @@ def test_sg_unverified_withdrawal_rule_and_zero_sum_invariant() -> None:
     with pytest.raises(ValueError, match="SG-WITHDRAWAL-"):
         is_within_withdrawal_window(3, country="sg")
     assert verify_minor_unit_ledger_invariant(seed=42, ops=100, country="sg")["ledger_residual_minor"] == 0
+
+
+def test_gb_official_vat_invoice_and_withdrawal_examples() -> None:
+    """Sources:
+    - VAT 20% / 5% / 0%: https://www.gov.uk/vat-rates
+    - Compulsory VAT registration £90,000: https://www.gov.uk/register-for-vat
+    - Simplified VAT invoice <= £250 incl. VAT (Notice 700/21): https://www.gov.uk/guidance/record-keeping-for-vat-notice-70021
+    - Online/distance returns 14 days: https://www.gov.uk/accepting-returns-and-giving-refunds
+    """
+    pack = load_country_pack("gb")
+    assert pack.country == "gb"
+    assert pack.currency == "GBP"
+    assert MultiCurrencyConfig.for_country("gb").base_currency == "GBP"
+    assert pack.rule_values("GB-VAT-REG-")["vat_registration_threshold_minor"] == 9000000
+
+    assert calculate_vat_minor_units(10000, country="gb") == (2000, 12000)
+    assert calculate_vat_minor_units(10000, country="gb", reduced=True) == (500, 10500)
+    assert calculate_vat_minor_units(10000, country="gb", zero_rated=True) == (0, 10000)
+    assert is_small_invoice(25000, country="gb") is True
+    assert is_small_invoice(25001, country="gb") is False
+    assert is_within_withdrawal_window(14, country="gb") is True
+    assert is_within_withdrawal_window(15, country="gb") is False
+
+
+def test_gb_imported_goods_classification() -> None:
+    """Source: https://www.gov.uk/goods-sent-from-abroad/tax-and-duty"""
+    at_limit = classify_gb_imported_good(13500)
+    assert at_limit["channel"] == "point_of_sale_vat"
+    assert at_limit["vat_minor"] == 2700
+    assert at_limit["gross_minor"] == 16200
+
+    over_limit = classify_gb_imported_good(13501)
+    assert over_limit["channel"] == "border_customs"
+    assert over_limit["border_customs_collection"] is True
+
+    excise = classify_gb_imported_good(5000, excise_good=True)
+    assert excise["channel"] == "border_customs"
+
+    with pytest.raises(ValueError, match="non-negative integer"):
+        classify_gb_imported_good(-10)
+
+
+def test_gb_ledger_invariant_and_missing_pack(tmp_path: Path) -> None:
+    assert verify_minor_unit_ledger_invariant(seed=42, ops=100, country="gb")["ledger_residual_minor"] == 0
+    with pytest.raises(ValueError, match="pack not found"):
+        load_country_pack("gb", packs_dir=tmp_path / "missing-packs")

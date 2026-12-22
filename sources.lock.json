@@ -1,5 +1,5 @@
 {
-  "checked_on": "2026-12-20",
+  "checked_on": "2026-12-22",
   "sources": [
     {
       "country": "nz",
@@ -90,6 +90,36 @@
       "rule_id": "SG-LVG-001",
       "url": "https://www.iras.gov.sg/taxes/goods-services-tax-(gst)/consumers/gst-on-imported-low-value-goods",
       "checked_on": "2026-12-20"
+    },
+    {
+      "country": "gb",
+      "rule_id": "GB-VAT-001",
+      "url": "https://www.gov.uk/vat-rates",
+      "checked_on": "2026-12-22"
+    },
+    {
+      "country": "gb",
+      "rule_id": "GB-VAT-REG-001",
+      "url": "https://www.gov.uk/register-for-vat",
+      "checked_on": "2026-12-22"
+    },
+    {
+      "country": "gb",
+      "rule_id": "GB-INVOICE-001",
+      "url": "https://www.gov.uk/guidance/record-keeping-for-vat-notice-70021",
+      "checked_on": "2026-12-22"
+    },
+    {
+      "country": "gb",
+      "rule_id": "GB-WITHDRAWAL-001",
+      "url": "https://www.gov.uk/accepting-returns-and-giving-refunds",
+      "checked_on": "2026-12-22"
+    },
+    {
+      "country": "gb",
+      "rule_id": "GB-LVG-001",
+      "url": "https://www.gov.uk/goods-sent-from-abroad/tax-and-duty",
+      "checked_on": "2026-12-22"
     }
   ]
 }

@@ -1,0 +1,59 @@
+{
+  "country": "gb",
+  "currency": "GBP",
+  "exchange_rates": {
+    "GBP": "1.00"
+  },
+  "checked_on": "2026-12-22",
+  "rules": [
+    {
+      "id": "GB-VAT-001",
+      "decision": "UK VAT standard (20%), reduced (5%), and zero (0%) rates in basis points.",
+      "values": {
+        "standard_bps": 2000,
+        "reduced_bps": 500,
+        "zero_rated_bps": 0
+      },
+      "source_url": "https://www.gov.uk/vat-rates",
+      "checked_on": "2026-12-22"
+    },
+    {
+      "id": "GB-VAT-REG-001",
+      "decision": "UK compulsory VAT registration taxable turnover threshold in GBP minor units (£90,000.00).",
+      "values": {
+        "vat_registration_threshold_minor": 9000000
+      },
+      "source_url": "https://www.gov.uk/register-for-vat",
+      "checked_on": "2026-12-22"
+    },
+    {
+      "id": "GB-INVOICE-001",
+      "decision": "HMRC simplified VAT invoice ceiling in GBP minor units (£250.00 including VAT; Notice 700/21).",
+      "values": {
+        "small_invoice_max_minor": 25000
+      },
+      "source_url": "https://www.gov.uk/guidance/record-keeping-for-vat-notice-70021",
+      "checked_on": "2026-12-22"
+    },
+    {
+      "id": "GB-WITHDRAWAL-001",
+      "decision": "UK online/distance selling statutory cancellation period (14 days to cancel, 14 days to return, 14 days to refund).",
+      "values": {
+        "withdrawal_days": 14,
+        "return_days": 14,
+        "refund_days": 14
+      },
+      "source_url": "https://www.gov.uk/accepting-returns-and-giving-refunds",
+      "checked_on": "2026-12-22"
+    },
+    {
+      "id": "GB-LVG-001",
+      "decision": "UK imported non-excise goods point-of-sale VAT threshold in GBP minor units (£135.00 consignment value).",
+      "values": {
+        "low_value_good_max_minor": 13500
+      },
+      "source_url": "https://www.gov.uk/goods-sent-from-abroad/tax-and-duty",
+      "checked_on": "2026-12-22"
+    }
+  ]
+}
