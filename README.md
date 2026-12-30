@@ -102,3 +102,13 @@ MIT
 ## Semantic Attribution Gating (`entity-embed-eval`)
 Together with [`itsoumya-d/entity-embed-eval`](https://github.com/itsoumya-d/entity-embed-eval), creator campaign entities are scored with `RepresentationEngine` before qualified sales settle over `POST /api/v1/affiliate/sales` (`6/10` un-gated -> `10/10` semantic-gated).
 Run from `entity-embed-eval`: `python3 integrations/commerce-erp-sync/example.py`.
+
+## Sourcing Document Ingestion Pipeline (`commerceerp.sourcing_doc_pipeline`)
+
+After this, operations engineers can normalize structured CSV/table rows and unstructured vendor quote texts into idempotent, integer-cents `SourcingLineItem` records with row conservation (`rows_in == accepted + deduplicated + rejected`) and injected extractor error handling using one command:
+
+```bash
+python3 -m commerceerp.sourcing_doc_pipeline --eval && pytest tests/test_sourcing_doc_pipeline.py -v
+```
+
+Measured on the 8-record fixed suite: accept-all baseline **`2 / 8`** -> validated pipeline **`8 / 8`** (`2` accepted, `1` deduplicated, `5` rejected, `7 / 7` tests passing, zero new dependencies). Limits: uses regex fallback or injected `extractor` callbacks offline without live Excel/PDF binary parsers or ERP database connections.
