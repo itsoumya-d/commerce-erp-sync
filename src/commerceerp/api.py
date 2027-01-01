@@ -33,6 +33,7 @@ from .shopify_migration import (
     MultiCurrencyConfig,
     ShopifyMigrationService,
 )
+from .source_freshness import check_source_freshness
 
 
 class ProductSyncIn(BaseModel):
@@ -97,6 +98,13 @@ def create_app(
     @app.get("/health")
     def health() -> dict[str, str]:
         return {"status": "ok"}
+
+    @app.get("/api/v1/freshness")
+    def freshness(country: str | None = None, tz: str | None = None) -> dict[str, Any]:
+        try:
+            return check_source_freshness(country=country, timezone=tz)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
 
     @app.post("/products/sync")
     def sync_products(payload: ProductSyncIn) -> dict[str, Any]:
