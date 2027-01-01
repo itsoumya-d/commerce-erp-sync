@@ -112,3 +112,12 @@ python3 -m commerceerp.sourcing_doc_pipeline --eval && pytest tests/test_sourcin
 ```
 
 Measured on the 8-record fixed suite: accept-all baseline **`2 / 8`** -> validated pipeline **`8 / 8`** (`2` accepted, `1` deduplicated, `5` rejected, `7 / 7` tests passing, zero new dependencies). Limits: uses regex fallback or injected `extractor` callbacks offline without live Excel/PDF binary parsers or ERP database connections.
+
+## How it stays current
+
+All `20` official statutory URLs in [`sources.lock.json`](sources.lock.json) (`nz`, `de`, `sg`, `gb`) are monitored daily by [`.github/workflows/watch.yml`](.github/workflows/watch.yml) using [`scripts/watch.py`](scripts/watch.py) (`schedule`: `15 6 * * *` UTC and `workflow_dispatch`).
+
+- **Resilient checks:** Strips HTML markup, hashes normalized text lines with SHA-256 into `watch/latest.json`, writes `watch/<country>/<YYYY-MM-DD>.json` only when a hash changes, isolates per-URL fetch errors while keeping the prior hash, and always exits `0`.
+- **Human approval:** When `watch/` changes, the workflow commits the snapshot and opens a `Source changed: <date>` issue for human review — it never edits `packs/*/rules.json` automatically.
+- **Runtime staleness warnings:** `GET /api/v1/freshness` (backed by `check_source_freshness` in `src/commerceerp/source_freshness.py`) reads country and timezone from settings/env (`COMMERCE_COUNTRY`, `COMMERCE_TIMEZONE`, defaulting to `nz` and the system timezone) and reports warnings when a rule is older than its newest source change.
+- **Offline tests:** `pytest tests/test_watch.py` (`0 / 6` before -> `6 / 6` passing after).

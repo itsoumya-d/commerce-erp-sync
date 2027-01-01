@@ -1,0 +1,38 @@
+name: Daily Source Watch
+
+on:
+  schedule:
+    - cron: "15 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check official sources
+        run: python3 scripts/watch.py --lock sources.lock.json --watch-dir watch
+      - name: Commit snapshot and open review issue if changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -n "$(git status --porcelain watch/)" ]; then
+            DATE=$(date -u +%Y-%m-%d)
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add watch/
+            git commit -m "chore(watch): record source snapshot updates ($DATE)"
+            git push
+            gh issue create \
+              --title "Source changed: $DATE" \
+              --body "Official source snapshot changes were recorded under \`watch/\` on $DATE. Review diffs before editing any \`packs/*/rules.json\` file."
+          else
+            echo "No source changes detected."
+          fi
